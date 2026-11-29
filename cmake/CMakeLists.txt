@@ -20,9 +20,14 @@ add_library(IoAbstraction
         ../src/esp32/ESP32I2cSpi.cpp
         ../src/mbed/HalStm32EepromAbstraction.cpp
         ../src/testing/TestDigitalIO.cpp
+        ../src/zephyr/ZephyrDigitalIO.cpp
+        ../src/zephyr/ZephyrI2cWrapper.cpp
 )
-
-if (BUILD_FOR_STM32CUBE)
+if (BUILD_FOR_ZEPHYR_WEST)
+    target_compile_definitions(IoAbstraction
+            PUBLIC BUILD_FOR_ZEPHYR_WEST=1 IO_LOGGING_DEBUG=1 -D_DEFAULT_SOURCE
+    )
+elseif (BUILD_FOR_STM32CUBE)
     target_compile_definitions(IoAbstraction
             PUBLIC BUILD_FOR_STM32CUBE_CMAKE=1 IO_LOGGING_DEBUG=1
     )
@@ -32,7 +37,7 @@ elseif (BUILD_NATIVE_TESTS)
     )
 else ()
     target_compile_definitions(IoAbstraction
-            PUBLIC BUILD_FOR_PICO_CMAKE=1 BUILD_PICO_FORCE_UART=1 IO_LOGGING_DEBUG=1
+            PUBLIC BUILD_FOR_PICO_CMAKE=1 BUILD_PICO_FORCE_UART=1 IO_LOGGING_DEBUG=1 -D_DEFAULT_SOURCE
     )
 endif ()
 
@@ -50,7 +55,10 @@ if(TARGET pico_stdlib AND TARGET pico_sync)
 elseif (TARGET stm32cubemx)
     message("IoAbstraction Build is stm32cube adding stm32cubemx")
     target_link_libraries(IoAbstraction PUBLIC stm32cubemx)
-endif()
+elseif (TARGET zephyr_interface)
+    message("Build is zephyr adding zephyr_interface")
+    target_link_libraries(IoAbstraction PUBLIC zephyr_interface)
+endif ()
 
 if (BUILD_NATIVE_TESTS)
     get_unity_if_needed()

@@ -9,7 +9,7 @@
 
 #define LATCH_TIME 5
 
-#if defined(IOA_USE_MBED) || defined(BUILD_FOR_PICO_CMAKE) || defined(BUILD_FOR_STM32CUBE_CMAKE) || defined(BUILD_FOR_NATIVE_PLATFORM) || defined(BUILD_FOR_ESP32_IDF)
+#if defined(IOA_USE_MBED) || defined(BUILD_FOR_PICO_CMAKE) || defined(BUILD_FOR_STM32CUBE_CMAKE) || defined(BUILD_FOR_NATIVE_PLATFORM) || defined(BUILD_FOR_ESP32_IDF) || defined(BUILD_FOR_ZEPHYR_WEST)
 #if defined(IOA_USE_MBED)
 #include <mbed.h>
 #endif // only for mbed

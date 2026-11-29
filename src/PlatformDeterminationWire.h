@@ -36,6 +36,8 @@ void ioaWireBegin(i2c_inst_t* toUse);
 #include "esp32/ESP32I2cSpi.h"
 class Esp32IdfI2CWrapper;
 typedef Esp32IdfI2CWrapper* WireType;
+#elif defined (BUILD_FOR_ZEPHYR_WEST)
+#include "zephyr/ZephyrI2cWrapper.h"
 #else
 # define IOA_USE_ARDUINO_WIRE
 #include <Wire.h>

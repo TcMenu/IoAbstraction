@@ -25,6 +25,8 @@
 # include "stmCube/StmCubeDigital.h"
 #elif defined(BUILD_FOR_NATIVE_PLATFORM)
 #include "testing/TestDigitalIO.h"
+#elif defined(BUILD_FOR_ZEPHYR_WEST)
+#include "zephyr/ZephyrDigitalIO.h"
 #else
 # include <Arduino.h>
 #endif //IOA_USE_MBED
@@ -139,7 +141,7 @@ public:
 	 * Attach an interrupt to this abstraction, regardless of the device location this will perform the required tasks to register
 	 * the interrupt in the requested mode. Note that not all devices can support all modes, for arduino pins all modes are supported. 
 	 * @param pin the pin on this device to be used
-	 * @param intHandler a void function with no parameters, used to handle interrupts. THIS IS A RAW INTERRUPT AND NOT MARSHALLED
+	 * @param interruptHandler a void function with no parameters, used to handle interrupts. THIS IS A RAW INTERRUPT AND NOT MARSHALLED
 	 * @param mode standard Arduino interrupt modes: CHANGE, RISING, FALLING
 	 */
 	virtual void attachInterrupt(pinid_t pin, RawIntHandler interruptHandler, uint8_t mode);
