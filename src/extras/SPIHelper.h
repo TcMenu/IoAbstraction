@@ -73,6 +73,8 @@ public:
 #include "../mbed/mbedSpi.h"
 #elif BUILD_FOR_NATIVE_PLATFORM
 #include "../testing/TestWire.h"
+#elif BUILD_FOR_ZEPHYR_WEST
+#include "zephyr/ZephyrI2cWrapper.h"
 #else
 #error "Not implemented yet for chosen platform"
 #endif

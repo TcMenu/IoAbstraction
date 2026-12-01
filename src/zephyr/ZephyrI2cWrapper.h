@@ -60,6 +60,9 @@ public:
     }
 
     void waitABit() {
+        if (!initializedYet) {
+            init();
+        }
         k_busy_wait(1);
     }
 
