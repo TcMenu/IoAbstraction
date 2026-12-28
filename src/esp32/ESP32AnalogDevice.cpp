@@ -19,11 +19,49 @@
 
 #include <AnalogDeviceAbstraction.h>
 
-EspAnalogInputMode::EspAnalogInputMode(pinid_t pin) : onAdc1(false), adcChannelNum(0xff), pin(pin), attenuation(ADC_ATTEN_DB_12) {}
+#if __has_include(<esp_idf_version.h>)
+#include <esp_idf_version.h>
+#endif
+
+#if defined(ESP_IDF_VERSION) && ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 2, 0)
+#define IOA_ADC_ATTEN_DEFAULT ADC_ATTEN_DB_12
+#else
+#define IOA_ADC_ATTEN_DEFAULT ADC_ATTEN_DB_11
+#endif
+
+#if IOA_USE_ESP_ADC_ONESHOT
+static adc_oneshot_unit_handle_t adc1Handle = nullptr;
+static adc_oneshot_unit_handle_t adc2Handle = nullptr;
+
+static adc_oneshot_unit_handle_t getAdcUnitHandle(bool onAdc1) {
+    adc_oneshot_unit_handle_t& handle = onAdc1 ? adc1Handle : adc2Handle;
+    if(handle == nullptr) {
+        adc_oneshot_unit_init_cfg_t initConfig = {};
+        initConfig.unit_id = onAdc1 ? ADC_UNIT_1 : ADC_UNIT_2;
+        if(adc_oneshot_new_unit(&initConfig, &handle) != ESP_OK) {
+            serlogF2(SER_ERROR, "Failed to init ADC unit ", onAdc1 ? 1 : 2);
+            handle = nullptr;
+        }
+    }
+    return handle;
+}
+#endif
+
+EspAnalogInputMode::EspAnalogInputMode(pinid_t pin) : onAdc1(false), adcChannelNum(0xff), pin(pin), attenuation(IOA_ADC_ATTEN_DEFAULT) {}
 
 EspAnalogInputMode::EspAnalogInputMode(const EspAnalogInputMode& other) = default;
 
 void EspAnalogInputMode::pinSetup() {
+#if IOA_USE_ESP_ADC_ONESHOT
+    if(adcChannelNum == 0xff) {
+        adc_unit_t unit = ADC_UNIT_1;
+        adc_channel_t channel = ADC_CHANNEL_0;
+        if(adc_oneshot_io_to_channel(pin, &unit, &channel) == ESP_OK) {
+            onAdc1 = (unit == ADC_UNIT_1);
+            adcChannelNum = static_cast<uint8_t>(channel);
+        }
+    }
+#else
     if(adcChannelNum == 0xff) {
         for (int ch = ADC1_CHANNEL_0; ch < ADC1_CHANNEL_MAX; ch++) {
             gpio_num_t gpio = GPIO_NUM_0;
@@ -45,11 +83,12 @@ void EspAnalogInputMode::pinSetup() {
             }
         }
     }
+#endif
 
     // there's a chance that this GPIO may have previously been registered as output, we should
     // ensure that it's initialised as input with no pull up/down.
     if(adcChannelNum != 0xff) {
-        alterPinAttenuation(ADC_ATTEN_DB_12);
+        alterPinAttenuation(IOA_ADC_ATTEN_DEFAULT);
         gpio_config_t config;
         config.intr_type = GPIO_INTR_DISABLE;
         config.mode = GPIO_MODE_INPUT;
@@ -57,6 +96,16 @@ void EspAnalogInputMode::pinSetup() {
         config.pull_down_en = GPIO_PULLDOWN_DISABLE;
         config.pull_up_en = GPIO_PULLUP_DISABLE;
         gpio_config(&config);
+#if IOA_USE_ESP_ADC_ONESHOT
+        auto handle = getAdcUnitHandle(onAdc1);
+        if(handle != nullptr) {
+            adc_oneshot_chan_cfg_t chanCfg = {};
+            chanCfg.bitwidth = IOA_ESP_BIT_SELECTION;
+            chanCfg.atten = static_cast<adc_atten_t>(attenuation);
+            adc_oneshot_config_channel(handle, static_cast<adc_channel_t>(adcChannelNum), &chanCfg);
+            configuredAttenuation = attenuation;
+        }
+#endif
     }
     else {
         serlogF2(SER_WARNING, "Did not find adc setting for ", pin);
@@ -70,6 +119,25 @@ uint16_t EspAnalogInputMode::getCurrentReading() {
         dac_output_disable(pin == DAC1 ? DAC_CHANNEL_1 : DAC_CHANNEL_2);
     }
 #endif
+#if IOA_USE_ESP_ADC_ONESHOT
+    auto handle = getAdcUnitHandle(onAdc1);
+    if(handle == nullptr || adcChannelNum == 0xff) {
+        return lastCached;
+    }
+    if(configuredAttenuation != attenuation) {
+        adc_oneshot_chan_cfg_t chanCfg = {};
+        chanCfg.bitwidth = IOA_ESP_BIT_SELECTION;
+        chanCfg.atten = static_cast<adc_atten_t>(attenuation);
+        adc_oneshot_config_channel(handle, static_cast<adc_channel_t>(adcChannelNum), &chanCfg);
+        configuredAttenuation = attenuation;
+    }
+    int adcVal = 0;
+    if(adc_oneshot_read(handle, static_cast<adc_channel_t>(adcChannelNum), &adcVal) == ESP_OK) {
+        lastCached = static_cast<uint16_t>(adcVal);
+        return lastCached;
+    }
+    return lastCached;
+#else
     if(onAdc1) {
         adc1_config_channel_atten(static_cast<adc1_channel_t>(adcChannelNum), static_cast<adc_atten_t>(attenuation));
         return adc1_get_raw(static_cast<adc1_channel_t>(adcChannelNum));
@@ -83,6 +151,7 @@ uint16_t EspAnalogInputMode::getCurrentReading() {
         }
         return lastCached;
     }
+#endif
 }
 
 EspAnalogOutputMode::EspAnalogOutputMode(pinid_t pin) : pin(pin), pwmChannel(0xff), pwmWidth(5000) {}
@@ -117,11 +186,17 @@ void EspAnalogOutputMode::write(unsigned int newVal) const {
         return;
     }
 #endif
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+    ledcWrite(pin, newVal);
+#else
     ledcWrite(pwmChannel, newVal);
+#endif
 }
 
 ESP32AnalogDevice::ESP32AnalogDevice() {
+#if !IOA_USE_ESP_ADC_ONESHOT
     adc1_config_width(IOA_ESP_BIT_SELECTION);
+#endif
 }
 
 void ESP32AnalogDevice::initPin(pinid_t pin, AnalogDirection direction) {

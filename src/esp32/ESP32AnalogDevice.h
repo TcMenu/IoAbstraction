@@ -8,17 +8,31 @@
 
 #include <BTreeList.h>
 #include <AnalogDeviceAbstraction.h>
+#if __has_include(<esp_adc/adc_oneshot.h>)
+#define IOA_USE_ESP_ADC_ONESHOT 1
+#include <esp_adc/adc_oneshot.h>
+#else
+#define IOA_USE_ESP_ADC_ONESHOT 0
 #include <driver/adc.h>
+#endif
 
 // although in some environments a bit width default is available it's not everywhere
 #if (defined(SOC_ADC_MAX_BITWIDTH) && SOC_ADC_MAX_BITWIDTH == 13) || (defined(SOC_ADC_RTC_MAX_BITWIDTH) && SOC_ADC_RTC_MAX_BITWIDTH == 13)
 #define IOA_ADC_BITS 13
 #define IOA_ADC_MAX 8192
+#if IOA_USE_ESP_ADC_ONESHOT
+#define IOA_ESP_BIT_SELECTION ADC_BITWIDTH_13
+#else
 #define IOA_ESP_BIT_SELECTION ADC_WIDTH_BIT_13
+#endif
 #else
 #define IOA_ADC_BITS 12
 #define IOA_ADC_MAX 4096
+#if IOA_USE_ESP_ADC_ONESHOT
+#define IOA_ESP_BIT_SELECTION ADC_BITWIDTH_12
+#else
 #define IOA_ESP_BIT_SELECTION ADC_WIDTH_BIT_12
+#endif
 #endif
 
 
@@ -48,6 +62,7 @@ private:
     uint8_t adcChannelNum;
     pinid_t pin;
     uint8_t attenuation;
+    uint8_t configuredAttenuation = 0xff;
     uint16_t lastCached = 0;
 public:
     pinid_t getKey() const { return pin; }

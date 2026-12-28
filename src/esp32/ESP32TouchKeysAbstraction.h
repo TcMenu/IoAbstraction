@@ -39,10 +39,29 @@ extern volatile int espTouchIntCount;
 class ESP32TouchKeysAbstraction : public BasicIoAbstraction {
 private:
     uint16_t pinThreshold;
+    touch_high_volt_t highVoltage;
+    touch_low_volt_t lowVoltage;
+    touch_volt_atten_t attenuation;
     touch_trigger_mode_t triggerMode = TOUCH_TRIGGER_BELOW;
     bool allOk;
     bool interruptCodeNeeded;
     bool startedUp;
+    bool initialized;
+
+    void ensureInitialized() {
+        if (!initialized) {
+            initialized = true;
+            allOk = touch_pad_init() == ESP_OK;
+            serlogF2(SER_IOA_INFO, "touch_pad_init ", allOk);
+            if (allOk) {
+                touch_pad_set_voltage(highVoltage, lowVoltage, attenuation);
+                serlogF2(SER_IOA_DEBUG, "touch_pad set voltage ", allOk);
+            }
+#ifdef TOUCH_DEBUG_MODE
+            taskManager.scheduleFixedRate(5, [] {serdebugF2("intCount=", espTouchIntCount);}, TIME_SECONDS);
+#endif
+        }
+    }
 public:
     /**
      * Create an instance of the touch abstraction configuring the IDF touch sensor with the settings you need. Most
@@ -53,17 +72,9 @@ public:
      * @param attenuation the attenuation level to apply, defaults to TOUCH_HVOLT_ATTEN_1V
      */
     explicit ESP32TouchKeysAbstraction(int defThreshold, touch_high_volt_t highVoltage = TOUCH_HVOLT_2V7, touch_low_volt_t lowVoltage = TOUCH_LVOLT_0V5,
-                              touch_volt_atten_t attenuation = TOUCH_HVOLT_ATTEN_1V) {
-        allOk = touch_pad_init() == ESP_OK;
-        serlogF2(SER_IOA_INFO, "touch_pad_init ", allOk);
-        touch_pad_set_voltage(highVoltage, lowVoltage, attenuation);
-        serlogF2(SER_IOA_DEBUG, "touch_pad set voltage ", allOk);
-        interruptCodeNeeded = false;
-        startedUp = false;
-        pinThreshold = defThreshold;
-#ifdef TOUCH_DEBUG_MODE
-        taskManager.scheduleFixedRate(5, [] {serdebugF2("intCount=", espTouchIntCount);}, TIME_SECONDS);
-#endif
+                              touch_volt_atten_t attenuation = TOUCH_HVOLT_ATTEN_1V)
+            : pinThreshold(defThreshold), highVoltage(highVoltage), lowVoltage(lowVoltage), attenuation(attenuation),
+              allOk(true), interruptCodeNeeded(false), startedUp(false), initialized(false) {
     }
 
     ~ESP32TouchKeysAbstraction() override = default;
@@ -72,6 +83,7 @@ public:
      * This call ensure that the raw interrupt handler is registered. Call during setup if using interrupt mode.
      */
     void ensureInterruptRegistered() {
+        ensureInitialized();
         if(!startedUp) {
             startedUp = true;
             touch_pad_filter_start(DEFAULT_TOUCHKEY_FILTER_FREQ);
@@ -108,6 +120,7 @@ public:
      * @param mode always input, ignored
      */
     void pinDirection(pinid_t pin, uint8_t mode) override {
+        ensureInitialized();
         if(!allOk) return;
         serlogF2(SER_IOA_INFO, "Pin Direction ", pin);
         touch_pad_config((touch_pad_t) pin, pinThreshold);
@@ -115,6 +128,7 @@ public:
     }
 
     uint8_t readValue(pinid_t pin) override {
+        ensureInitialized();
         if(!allOk) {
             serlogF(SER_ERROR, "Can't read touch I/F");
             return 0;
