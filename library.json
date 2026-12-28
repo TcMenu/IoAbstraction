@@ -25,7 +25,7 @@
       "name": "TcMenuLog"
     }
   ],
-  "version": "5.0.1",
+  "version": "5.1.0",
   "license": "Apache-2.0",
   "frameworks": "arduino, mbed",
   "platforms": "*",
