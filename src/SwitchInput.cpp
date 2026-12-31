@@ -580,23 +580,24 @@ EncoderUpDownButtons::EncoderUpDownButtons(pinid_t pinUp, pinid_t pinDown, pinid
 
 void EncoderUpDownButtons::onPressed(pinid_t pin, bool held) {
     bool invert = intent == SCROLL_THROUGH_ITEMS;
+    const int8_t stepSz = static_cast<int8_t>(stepSize);
     if (pin == getIncrementPin()) {
-        int8_t dir = invert ? -stepSize : stepSize;
+        const int8_t dir = invert ? static_cast<int8_t>(-stepSz) : stepSz;
         increment(dir);
     } else if (pin == getDecrementPin()) {
-        int8_t dir = invert ? stepSize : -stepSize;
+        const int8_t dir = invert ? stepSz : static_cast<int8_t>(-stepSz);
         increment(dir);
-    } else if(backPin != -1 && passThroughListener && pin == getBackPin()) {
+    } else if(backPin != IO_PIN_NOT_DEFINED && passThroughListener && pin == getBackPin()) {
         passThroughListener->onPressed(backPin, held);
-    } else if(nextPin != -1 && passThroughListener && pin == getNextPin()) {
+    } else if(nextPin != IO_PIN_NOT_DEFINED && passThroughListener && pin == getNextPin()) {
         passThroughListener->onPressed(nextPin, held);
     }
 }
 
 void EncoderUpDownButtons::onReleased(pinid_t pin, bool held) {
-    if(backPin != -1 && passThroughListener && pin == getBackPin()) {
+    if(backPin != IO_PIN_NOT_DEFINED && passThroughListener && pin == getBackPin()) {
         passThroughListener->onReleased(backPin, held);
-    } else if(nextPin != -1 && passThroughListener && pin == getNextPin()) {
+    } else if(nextPin != IO_PIN_NOT_DEFINED && passThroughListener && pin == getNextPin()) {
         passThroughListener->onReleased(nextPin, held);
     }
 }
@@ -630,7 +631,7 @@ inline int8_t stateLimit(int x) {
 }
 
 int8_t HwStateRotaryEncoder::stateFor(uint8_t bits) {
-    for(int i=0; i < MAX_ENCODER_STATES; i++) {
+    for(int8_t i=0; i < MAX_ENCODER_STATES; i++) {
         if(bitPatternStateMachine[i].expectedBitPattern == bits) return i;
     }
     return 0;

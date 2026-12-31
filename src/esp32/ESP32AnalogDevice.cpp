@@ -49,8 +49,6 @@ static adc_oneshot_unit_handle_t getAdcUnitHandle(bool onAdc1) {
 
 EspAnalogInputMode::EspAnalogInputMode(pinid_t pin) : onAdc1(false), adcChannelNum(0xff), pin(pin), attenuation(IOA_ADC_ATTEN_DEFAULT) {}
 
-EspAnalogInputMode::EspAnalogInputMode(const EspAnalogInputMode& other) = default;
-
 void EspAnalogInputMode::pinSetup() {
 #if IOA_USE_ESP_ADC_ONESHOT
     if(adcChannelNum == 0xff) {
@@ -155,12 +153,6 @@ uint16_t EspAnalogInputMode::getCurrentReading() {
 }
 
 EspAnalogOutputMode::EspAnalogOutputMode(pinid_t pin) : pin(pin), pwmChannel(0xff), pwmWidth(5000) {}
-
-EspAnalogOutputMode::EspAnalogOutputMode(const EspAnalogOutputMode& other)  {
-    pin = other.pin;
-    pwmChannel = other.pwmChannel;
-    pwmWidth = other.pwmWidth;
-}
 
 void EspAnalogOutputMode::pinSetup() {
     if(!isDac()) {

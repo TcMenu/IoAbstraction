@@ -30,7 +30,8 @@ enum AnalogDirection { DIR_IN, DIR_OUT, DIR_PWM };
  */
 class AnalogDevice {
 public:
-	/**
+    virtual ~AnalogDevice() = default;
+    /**
 	 * @param dir the direction required
 	 * @param pin the pin for which the range is desired
 	 * @return the maximum range of the analog input or output on this device for the given pin 

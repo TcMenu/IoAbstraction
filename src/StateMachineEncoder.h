@@ -63,7 +63,7 @@ class StateRotaryEncoderBuilder {
 private:
     pinid_t pinA = 2;
     pinid_t pinB = 3;
-    pinid_t interruptPin = -1;
+    pinid_t interruptPin = IO_PIN_NOT_DEFINED;
     EncoderCallbackFn callback = nullptr;
     EncoderListener* listener = nullptr;
     EncoderInterruptMode interruptMode = EncoderInterruptMode::NONE;
@@ -181,7 +181,7 @@ public:
             return false; // no notification has been configured
         }
 
-        if (interruptMode == EncoderInterruptMode::SINGLE_PIN && (interruptPin == pinA || interruptPin == pinB || interruptPin < 0)) {
+        if (interruptMode == EncoderInterruptMode::SINGLE_PIN && (interruptPin == pinA || interruptPin == pinB || !isPinDefined(interruptPin))) {
             return false; // The single pin must not be A or B, it should be in hardware as A or B.
         }
 

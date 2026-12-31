@@ -13,7 +13,11 @@
 #include "PlatformDetermination.h"
 #include <TaskManagerIO.h>
 
-#define IO_PIN_NOT_DEFINED 0xFF
+#define IO_PIN_NOT_DEFINED (static_cast<pinid_t>(-1))
+
+constexpr bool isPinDefined(const pinid_t pin) {
+    return pin != IO_PIN_NOT_DEFINED;
+}
 
 #if defined(IOA_USE_MBED)
 # include "mbed/MbedDigitalIO.h"

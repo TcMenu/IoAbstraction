@@ -46,11 +46,12 @@ private:
     uint16_t pwmWidth;
 public:
     explicit EspAnalogOutputMode(pinid_t pin);
-    EspAnalogOutputMode(const EspAnalogOutputMode& other);
+    EspAnalogOutputMode(const EspAnalogOutputMode& other) = default;
+    EspAnalogOutputMode& operator=(const EspAnalogOutputMode& other) = default;
 
-    bool isDac() const { return pin == ESP32_DAC1 || pin == ESP32_DAC2; }
-    pinid_t getKey() const { return pin; }
-    uint16_t getPwmChannel() const { return pwmChannel; }
+    [[nodiscard]] bool isDac() const { return pin == ESP32_DAC1 || pin == ESP32_DAC2; }
+    [[nodiscard]] pinid_t getKey() const { return pin; }
+    [[nodiscard]] uint16_t getPwmChannel() const { return pwmChannel; }
     void setPwmChannel(uint16_t ch) { pwmChannel = ch; }
     void pinSetup();
     void write(unsigned int newVal) const;
@@ -65,15 +66,16 @@ private:
     uint8_t configuredAttenuation = 0xff;
     uint16_t lastCached = 0;
 public:
-    pinid_t getKey() const { return pin; }
+    [[nodiscard]] pinid_t getKey() const { return pin; }
     explicit EspAnalogInputMode(pinid_t pin);
-    EspAnalogInputMode(const EspAnalogInputMode& other);
+    EspAnalogInputMode(const EspAnalogInputMode& other) = default;
+    EspAnalogInputMode& operator=(const EspAnalogInputMode& other) = default;
 
     void pinSetup();
     void alterPinAttenuation(uint8_t atten) { attenuation = atten; }
 
-    bool isOnDAC1() const { return onAdc1;}
-    uint8_t getChannel() const { return adcChannelNum;}
+    [[nodiscard]] bool isOnDAC1() const { return onAdc1;}
+    [[nodiscard]] uint8_t getChannel() const { return adcChannelNum;}
 
     uint16_t getCurrentReading();
 };
@@ -117,7 +119,7 @@ public:
      * @param pin the pin to get the configuration for
      * @return either null if not set up, or an output object
      */
-    EspAnalogOutputMode* getEspOutputMode(pinid_t pin) {
+    [[nodiscard]] EspAnalogOutputMode* getEspOutputMode(pinid_t pin) const {
 	    return gpioToPwmKey.getByKey(pin);
 	}
 
@@ -126,7 +128,7 @@ public:
      * @param pin the pin to get the configuration for
      * @return either null if not set up, or an input object
      */
-	EspAnalogInputMode* getEspInputMode(pinid_t pin) {
+	[[nodiscard]] EspAnalogInputMode* getEspInputMode(pinid_t pin) const {
 	    return gpioToInputKey.getByKey(pin);
 	}
 };
